@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คณิตเก่ง ป.4 — เกมฝึกทักษะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --add: #1D9E75; --add-bg: #E1F5EE; --add-dark: #085041;
+  --sub: #D85A30; --sub-bg: #FAECE7; --sub-dark: #4A1B0C;
+  --mul: #7F77DD; --mul-bg: #EEEDFE; --mul-dark: #26215C;
+  --div: #BA7517; --div-bg: #FAEEDA; --div-dark: #412402;
+  --bg: #F7F6F2;
+  --card: #FFFFFF;
+  --text: #1a1a18;
+  --muted: #6b6b66;
+  --border: rgba(0,0,0,0.08);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.container { width: 100%; max-width: 520px; }
+
+/* ===== SCREEN SYSTEM ===== */
+.screen { display: none; animation: fadeIn 0.25s ease; }
+.screen.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== HEADER BADGE ===== */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 14px; font-size: 13px;
+  color: var(--muted); margin-bottom: 1.5rem;
+}
+.badge-dot { width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; }
+
+/* ===== TITLE ===== */
+.title { font-family: 'Kanit', sans-serif; font-size: 32px; font-weight: 700; line-height: 1.2; margin-bottom: 0.4rem; }
+.subtitle { color: var(--muted); font-size: 15px; margin-bottom: 2rem; }
+
+/* ===== OP GRID ===== */
+.op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.op-card {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 1.25rem;
+  cursor: pointer; transition: all 0.15s; text-align: left;
+}
+.op-card:hover { border-color: var(--accent, #888); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+.op-card.selected { border-color: var(--accent); background: var(--accent-bg); }
+.op-icon { font-size: 24px; margin-bottom: 8px; display: block; }
+.op-name { font-family: 'Kanit', sans-serif; font-size: 16px; font-weight: 600; color: var(--text); }
+.op-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ===== LEVEL BUTTONS ===== */
+.section-label { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.level-row { display: flex; gap: 8px; margin-bottom: 2rem; }
+.level-btn {
+  flex: 1; padding: 10px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: var(--card);
+  cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: 14px; font-weight: 500;
+  color: var(--muted); transition: all 0.15s;
+}
+.level-btn:hover { border-color: #888; color: var(--text); }
+.level-btn.selected { color: white; border-color: transparent; }
+
+/* ===== PRIMARY BUTTON ===== */
+.btn-primary {
+  width: 100%; padding: 14px; border-radius: var(--radius-sm);
+  border: none; font-family: 'Kanit', sans-serif; font-size: 17px; font-weight: 600;
+  color: white; cursor: pointer; transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; filter: none; }
+
+/* ===== GAME SCREEN ===== */
+.game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.progress-info { font-size: 14px; color: var(--muted); }
+.progress-num { font-family: 'Kanit', sans-serif; font-size: 18px; font-weight: 600; color: var(--text); }
+.timer-box {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 8px 16px;
+}
+.timer-icon { font-size: 16px; }
+.timer-val { font-family: 'Kanit', sans-serif; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Progress bar */
+.progress-bar-wrap { height: 6px; background: var(--border); border-radius: 4px; margin-bottom: 1.75rem; overflow: hidden; }
+.progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+/* Question card */
+.question-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 2rem 1.5rem 1.5rem;
+  margin-bottom: 1rem; text-align: center; position: relative; overflow: hidden;
+}
+.question-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: var(--accent, #888);
+}
+.q-num { font-size: 12px; color: var(--muted); margin-bottom: 1rem; font-weight: 500; letter-spacing: 0.05em; }
+.q-problem { font-family: 'Kanit', sans-serif; font-size: 42px; font-weight: 700; color: var(--text); letter-spacing: 3px; margin-bottom: 1.5rem; line-height: 1; }
+.q-input {
+  width: 180px; height: 56px; font-family: 'Kanit', sans-serif; font-size: 28px; font-weight: 600;
+  text-align: center; border: 2px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg); color: var(--text); transition: border-color 0.15s;
+  outline: none;
+}
+.q-input:focus { border-color: var(--accent, #888); }
+.q-input.correct { border-color: var(--add); background: var(--add-bg); color: var(--add-dark); animation: pop 0.2s ease; }
+.q-input.wrong { border-color: var(--sub); background: var(--sub-bg); color: var(--sub-dark); animation: shake 0.3s ease; }
+@keyframes pop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+.q-hint { font-size: 13px; color: var(--muted); margin-top: 1rem; min-height: 20px; }
+
+/* Stars strip */
+.stars-strip { display: flex; gap: 6px; justify-content: center; margin-bottom: 1rem; }
+.star { font-size: 20px; transition: all 0.2s; filter: grayscale(1) opacity(0.3); }
+.star.lit { filter: none; transform: scale(1.15); }
+
+/* ===== RESULT SCREEN ===== */
+.result-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 2rem; margin-bottom: 1rem;
+}
+.result-emoji { font-size: 56px; text-align: center; margin-bottom: 0.5rem; display: block; }
+.result-title { font-family: 'Kanit', sans-serif; font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 0.25rem; }
+.result-sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 1.5rem; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.stat-box {
+  background: var(--bg); border-radius: var(--radius-sm); padding: 1rem;
+  text-align: center;
+}
+.stat-val { font-family: 'Kanit', sans-serif; font-size: 28px; font-weight: 700; color: var(--text); }
+.stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.accuracy-bar-wrap { height: 10px; background: var(--border); border-radius: 6px; margin: 0.5rem 0; overflow: hidden; }
+.accuracy-bar { height: 100%; border-radius: 6px; background: var(--add); transition: width 1s ease 0.3s; }
+.result-log { margin-top: 1rem; }
+.log-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.log-row:last-child { border-bottom: none; }
+.log-q { font-weight: 500; color: var(--text); }
+.log-badge { padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-ok { background: var(--add-bg); color: var(--add-dark); }
+.badge-no { background: var(--sub-bg); color: var(--sub-dark); }
+
+.btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-secondary {
+  padding: 12px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: var(--card);
+  font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 600;
+  color: var(--text); cursor: pointer; transition: all 0.15s;
+}
+.btn-secondary:hover { background: var(--bg); }
+
+/* Floating confetti */
+.confetti-wrap { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: hidden; z-index: 999; }
+.confetti-piece { position: absolute; width: 10px; height: 10px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===== MENU SCREEN ===== -->
+  <div class="screen active" id="screen-menu">
+    <div class="badge"><span class="badge-dot"></span> คณิตศาสตร์ ป.4</div>
+    <div class="title">คณิตเก่ง</div>
+    <div class="subtitle">ฝึกทักษะ 10 ข้อต่อรอบ — จับเวลาทุกข้อ</div>
+
+    <div class="section-label">เลือกประเภท</div>
+    <div class="op-grid">
+      <div class="op-card" data-op="add" style="--accent:var(--add);--accent-bg:var(--add-bg)" onclick="selectOp('add',this)">
+        <span class="op-icon">➕</span>
+        <div class="op-name">การบวก</div>
+        <div class="op-desc">Addition</div>
+      </div>
+      <div class="op-card" data-op="sub" style="--accent:var(--sub);--accent-bg:var(--sub-bg)" onclick="selectOp('sub',this)">
+        <span class="op-icon">➖</span>
+        <div class="op-name">การลบ</div>
+        <div class="op-desc">Subtraction</div>
+      </div>
+      <div class="op-card" data-op="mul" style="--accent:var(--mul);--accent-bg:var(--mul-bg)" onclick="selectOp('mul',this)">
+        <span class="op-icon">✖️</span>
+        <div class="op-name">การคูณ</div>
+        <div class="op-desc">Multiplication</div>
+      </div>
+      <div class="op-card" data-op="div" style="--accent:var(--div);--accent-bg:var(--div-bg)" onclick="selectOp('div',this)">
+        <span class="op-icon">➗</span>
+        <div class="op-name">การหาร</div>
+        <div class="op-desc">Division</div>
+      </div>
+    </div>
+
+    <div class="section-label">ระดับความยาก</div>
+    <div class="level-row">
+      <button class="level-btn" data-lv="1" onclick="selectLevel(1,this)">🟢 ง่าย</button>
+      <button class="level-btn" data-lv="2" onclick="selectLevel(2,this)">🟡 ปานกลาง</button>
+      <button class="level-btn" data-lv="3" onclick="selectLevel(3,this)">🔴 ยาก</button>
+    </div>
+
+    <button class="btn-primary" id="start-btn" disabled onclick="startGame()">เลือกประเภทและระดับก่อน</button>
+  </div>
+
+  <!-- ===== GAME SCREEN ===== -->
+  <div class="screen" id="screen-game">
+    <div class="game-header">
+      <div>
+        <div class="progress-info">ข้อที่</div>
+        <div class="progress-num" id="q-counter">1 / 10</div>
+      </div>
+      <div class="timer-box">
+        <span class="timer-icon">⏱</span>
+        <span class="timer-val" id="timer-display">0:00</span>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div class="stars-strip" id="stars-strip">
+      <span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span>
+      <span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span>
+      <span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span>
+    </div>
+
+    <div class="question-card">
+      <div class="q-num" id="q-type-label">การบวก — ง่าย</div>
+      <div class="q-problem" id="q-problem">— + — = ?</div>
+      <input class="q-input" type="number" id="q-input" placeholder="?" autocomplete="off" />
+      <div class="q-hint" id="q-hint"></div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT SCREEN ===== -->
+  <div class="screen" id="screen-result">
+    <div class="result-card">
+      <span class="result-emoji" id="res-emoji">🎉</span>
+      <div class="result-title" id="res-title">เยี่ยมมาก!</div>
+      <div class="result-sub" id="res-sub">ทำครบ 10 ข้อแล้ว</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="res-acc">—%</div>
+          <div class="stat-lbl">ความแม่นยำ</div>
+          <div class="accuracy-bar-wrap"><div class="accuracy-bar" id="res-acc-bar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="res-time">—</div>
+          <div class="stat-lbl">เวลารวม</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="res-correct">—</div>
+          <div class="stat-lbl">ตอบถูก / 10 ข้อ</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="res-avg">—</div>
+          <div class="stat-lbl">เฉลี่ยต่อข้อ</div>
+        </div>
+      </div>
+
+      <div class="result-log" id="result-log"></div>
+    </div>
+
+    <div class="btn-row-2">
+      <button class="btn-secondary" onclick="goMenu()">🏠 หน้าหลัก</button>
+      <button class="btn-primary" id="replay-btn" onclick="startGame()">▶ เล่นอีกรอบ</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+// ===== STATE =====
+let op = null, level = null;
+let questions = [], qIdx = 0;
+let correctCount = 0, log = [];
+let timerInterval = null, startTime = 0, totalSeconds = 0;
+let accentColor = '#1D9E75';
+
+const opColors = { add:'#1D9E75', sub:'#D85A30', mul:'#7F77DD', div:'#BA7517' };
+const opBgs = { add:'#E1F5EE', sub:'#FAECE7', mul:'#EEEDFE', div:'#FAEEDA' };
+const opNames = { add:'การบวก', sub:'การลบ', mul:'การคูณ', div:'การหาร' };
+const opSymbols = { add:'+', sub:'−', mul:'×', div:'÷' };
+const levelNames = ['','ง่าย','ปานกลาง','ยาก'];
+
+// ===== SELECTION =====
+function selectOp(o, el) {
+  op = o;
+  accentColor = opColors[o];
+  document.querySelectorAll('.op-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  updateStartBtn();
+}
+
+function selectLevel(lv, el) {
+  level = lv;
+  const col = op ? opColors[op] : '#888';
+  document.querySelectorAll('.level-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.style.background = '';
+    b.style.color = '';
+  });
+  el.classList.add('selected');
+  el.style.background = col;
+  el.style.color = 'white';
+  updateStartBtn();
+}
+
+function updateStartBtn() {
+  const btn = document.getElementById('start-btn');
+  if (op && level) {
+    btn.disabled = false;
+    btn.textContent = `▶ เริ่มเล่น — ${opNames[op]} ระดับ${levelNames[level]}`;
+    btn.style.background = opColors[op];
+  }
+}
+
+// ===== GENERATE =====
+function rand(a, b) { return Math.floor(Math.random()*(b-a+1))+a; }
+
+function genQuestion() {
+  let a,b,ans;
+  if (op==='add') {
+    const r=[[10,99],[100,999],[1000,9999]][level-1];
+    a=rand(r[0],r[1]); b=rand(r[0],r[1]); ans=a+b;
+  } else if (op==='sub') {
+    const r=[[10,99],[100,999],[1000,9999]][level-1];
+    b=rand(r[0],r[1]); a=b+rand(1,r[1]); ans=a-b;
+  } else if (op==='mul') {
+    if(level===1){a=rand(2,9);b=rand(2,9);}
+    else if(level===2){a=rand(10,99);b=rand(2,9);}
+    else{a=rand(10,99);b=rand(10,30);}
+    ans=a*b;
+  } else {
+    if(level===1){b=rand(2,9);ans=rand(2,9);a=b*ans;}
+    else if(level===2){b=rand(2,9);ans=rand(10,99);a=b*ans;}
+    else{b=rand(2,12);ans=rand(10,99);a=b*ans;}
+  }
+  return {a,b,ans,text:`${a.toLocaleString()} ${opSymbols[op]} ${b.toLocaleString()} = ?`};
+}
+
+function generateAll() {
+  questions = [];
+  for(let i=0;i<10;i++) questions.push(genQuestion());
+}
+
+// ===== TIMER =====
+function startTimer() {
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const s = Math.floor((Date.now()-startTime)/1000);
+    const m = Math.floor(s/60);
+    document.getElementById('timer-display').textContent = `${m}:${String(s%60).padStart(2,'0')}`;
+  }, 200);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  totalSeconds = Math.round((Date.now()-startTime)/1000);
+}
+
+// ===== GAME FLOW =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  if(!op||!level) return;
+  generateAll();
+  qIdx=0; correctCount=0; log=[];
+  showScreen('screen-game');
+  document.getElementById('progress-fill').style.background = opColors[op];
+  document.getElementById('q-type-label').textContent = `${opNames[op]} — ระดับ${levelNames[level]}`;
+  document.querySelectorAll('.star').forEach(s=>s.classList.remove('lit'));
+  startTimer();
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = questions[qIdx];
+  document.getElementById('q-counter').textContent = `${qIdx+1} / 10`;
+  document.getElementById('progress-fill').style.width = `${(qIdx/10)*100}%`;
+  document.getElementById('q-problem').textContent = q.text;
+  document.getElementById('q-hint').textContent = '';
+  const inp = document.getElementById('q-input');
+  inp.value = '';
+  inp.className = 'q-input';
+  inp.style.borderColor = '';
+  inp.focus();
+}
+
+document.getElementById('q-input').addEventListener('input', function() {
+  const val = parseInt(this.value);
+  const q = questions[qIdx];
+  if(isNaN(val)) return;
+  if(val === q.ans) {
+    this.classList.add('correct');
+    log.push({q:q.text, ans:q.ans, correct:true});
+    correctCount++;
+    document.querySelectorAll('.star')[qIdx].classList.add('lit');
+    setTimeout(() => nextQuestion(), 500);
+  } else if(this.value.length >= String(q.ans).length + 1) {
+    this.classList.add('wrong');
+    document.getElementById('q-hint').textContent = `คำตอบที่ถูกต้องคือ ${q.ans.toLocaleString()}`;
+    log.push({q:q.text, ans:q.ans, correct:false});
+    setTimeout(() => nextQuestion(), 1200);
+  }
+});
+
+function nextQuestion() {
+  qIdx++;
+  if(qIdx >= 10) { endGame(); return; }
+  loadQuestion();
+}
+
+// ===== END GAME =====
+function endGame() {
+  stopTimer();
+  document.getElementById('progress-fill').style.width = '100%';
+  const acc = Math.round((correctCount/10)*100);
+  const m = Math.floor(totalSeconds/60);
+  const s = totalSeconds % 60;
+  const timeStr = m > 0 ? `${m} น. ${s} ว.` : `${s} วินาที`;
+  const avg = (totalSeconds/10).toFixed(1);
+
+  document.getElementById('res-acc').textContent = acc+'%';
+  document.getElementById('res-time').textContent = timeStr;
+  document.getElementById('res-correct').textContent = `${correctCount} / 10`;
+  document.getElementById('res-avg').textContent = avg+' ว.';
+
+  setTimeout(() => {
+    document.getElementById('res-acc-bar').style.width = acc+'%';
+    document.getElementById('res-acc-bar').style.background = acc>=80?'#1D9E75':acc>=50?'#BA7517':'#D85A30';
+  }, 100);
+
+  let emoji, title, sub;
+  if(acc===100){emoji='🏆';title='สมบูรณ์แบบ!';sub='ตอบถูกทุกข้อ — เก่งมากเลย!';}
+  else if(acc>=80){emoji='🎉';title='เยี่ยมมาก!';sub='ทำได้ดีมาก ฝึกต่อไปนะ';}
+  else if(acc>=60){emoji='👍';title='ทำได้ดี!';sub='ลองฝึกอีกรอบเพื่อพัฒนาให้ดีขึ้น';}
+  else{emoji='💪';title='ไม่เป็นไร!';sub='ฝึกบ่อย ๆ แล้วจะเก่งขึ้นเอง';}
+
+  document.getElementById('res-emoji').textContent = emoji;
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = sub;
+
+  const logEl = document.getElementById('result-log');
+  logEl.innerHTML = '<div style="font-size:13px;font-weight:500;color:var(--muted);margin-bottom:8px;">รายละเอียดแต่ละข้อ</div>';
+  log.forEach((item,i) => {
+    logEl.innerHTML += `<div class="log-row">
+      <span class="log-q">${i+1}. ${item.q.replace('= ?','= '+item.ans.toLocaleString())}</span>
+      <span class="log-badge ${item.correct?'badge-ok':'badge-no'}">${item.correct?'✓ ถูก':'✗ ผิด'}</span>
+    </div>`;
+  });
+
+  document.getElementById('replay-btn').style.background = opColors[op];
+
+  showScreen('screen-result');
+  if(acc >= 80) launchConfetti();
+}
+
+function goMenu() { showScreen('screen-menu'); }
+
+// ===== CONFETTI =====
+function launchConfetti() {
+  const wrap = document.getElementById('confetti-wrap');
+  wrap.innerHTML = '';
+  const colors = ['#1D9E75','#D85A30','#7F77DD','#BA7517','#D4537E','#378ADD'];
+  for(let i=0;i<60;i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random()*100+'vw';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration = (2+Math.random()*2)+'s';
+    el.style.animationDelay = Math.random()*1.5+'s';
+    el.style.borderRadius = Math.random()>0.5?'50%':'2px';
+    wrap.appendChild(el);
+  }
+  setTimeout(()=>{ wrap.innerHTML=''; }, 5000);
+}
+</script>
+</body>
+</html>
